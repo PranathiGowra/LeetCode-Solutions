@@ -62,5 +62,11 @@ jobs:
 
           if ! git diff --cached --quiet; then
             git commit -m "Automatically organize LeetCode solutions"
-            git push
+
+            git fetch origin main
+            git rebase origin/main
+
+            git push origin HEAD:main
+          else
+            echo "No files need organizing."
           fi
