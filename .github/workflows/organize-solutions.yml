@@ -1,0 +1,66 @@
+
+name: Organize LeetCode Solutions
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  organize:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Organize solution folders
+        shell: bash
+        run: |
+          mkdir -p SQL JavaScript Python DSA
+
+          for dir in */; do
+            name="${dir%/}"
+
+            case "$name" in
+              SQL|JavaScript|Python|DSA|.github)
+                continue
+                ;;
+            esac
+
+            sql=$(find "$dir" -type f -iname "*.sql" | head -1)
+            js=$(find "$dir" -type f -iname "*.js" | head -1)
+            py=$(find "$dir" -type f -iname "*.py" | head -1)
+
+            target=""
+
+            if [ -n "$sql" ] && [ -z "$js" ] && [ -z "$py" ]; then
+              target="SQL"
+            elif [ -n "$js" ] && [ -z "$sql" ] && [ -z "$py" ]; then
+              target="JavaScript"
+            elif [ -n "$py" ] && [ -z "$sql" ] && [ -z "$js" ]; then
+              target="Python"
+            fi
+
+            if [ -n "$target" ]; then
+              if [ ! -e "$target/$name" ]; then
+                git mv "$name" "$target/"
+                echo "Moved $name to $target"
+              else
+                echo "Skipped existing folder: $name"
+              fi
+            fi
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Automatically organize LeetCode solutions"
+            git push
+          fi
